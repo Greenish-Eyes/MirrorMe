@@ -1,0 +1,29 @@
+{
+    "pgsql.connections": [
+        {
+            "id": "961AE0DF-01B3-4E86-9E52-E9C8A8E139FF",
+            "groupId": "2B204E9F-B6DC-44E4-AFA1-280677240746",
+            "authenticationType": "SqlLogin",
+            "connectTimeout": 15,
+            "applicationName": "vscode-pgsql",
+            "clientEncoding": "utf8",
+            "sslmode": "disable",
+            "savePassword": true,
+            "sslRootCertMode": "none",
+            "server": "localhost",
+            "expiresOn": 0,
+            "emptyPasswordInput": false,
+            "user": "postgres",
+            "database": "postgres",
+            "profileName": "localhost, MirrorMe (None)",
+            "port": "54322",
+            "password": "",
+            "sshPassword": "",
+            "profileOrigin": "parameters",
+            "legacyCredentialBlocks": {
+                "database": true,
+                "ssh": true
+            }
+        }
+    ]
+}
