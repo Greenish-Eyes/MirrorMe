@@ -3,3 +3,4 @@ supabase/.temp/
 frontend/node_modules/
 frontend/dist/
 
+.env.production
