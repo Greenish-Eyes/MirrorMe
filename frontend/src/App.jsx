@@ -82,7 +82,15 @@ function App() {
       notify("A profile with that name already exists.");
       return;
     }
-    const profile = { id: `profile-${Date.now()}`, name, height: "", size: "M" };
+    const profile = {
+      id: `profile-${Date.now()}`,
+      name,
+      height: "168",
+      size: "M",
+      unit: "cm",
+      measurements: { chest: "", waist: "", hips: "", shoulders: "", inseam: "" },
+      photos: {},
+    };
     setProfiles((current) => [...current, profile]);
     setActiveProfileId(profile.id);
     notify(`${name}’s profile is ready.`);
