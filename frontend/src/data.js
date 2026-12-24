@@ -15,8 +15,24 @@ export const shoppingSeed = [
 ];
 
 export const profileSeed = [
-  { id: "sofia", name: "Sofia", height: "5′ 6″", size: "S" },
-  { id: "alex", name: "Alex", height: "5′ 8″", size: "M" },
+  {
+    id: "sofia",
+    name: "Sofia",
+    height: "168",
+    size: "S",
+    unit: "cm",
+    measurements: { chest: "92", waist: "76", hips: "96", shoulders: "42", inseam: "78" },
+    photos: {},
+  },
+  {
+    id: "alex",
+    name: "Alex",
+    height: "173",
+    size: "M",
+    unit: "cm",
+    measurements: { chest: "98", waist: "82", hips: "102", shoulders: "44", inseam: "82" },
+    photos: {},
+  },
 ];
 
 export const wardrobeCategories = ["All", "Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories"];
