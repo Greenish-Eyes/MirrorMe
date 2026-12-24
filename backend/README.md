@@ -13,6 +13,19 @@ Google OAuth PKCE, account profile updates, and account deletion. Deleting an ac
 the Supabase Auth user; the existing database cascade removes the related `public.users`,
 profiles, wardrobe, outfits, and other personal rows.
 
+It also exposes person-profile management:
+
+- `POST /api/profiles` creates a profile.
+- `GET /api/profiles` lists the account's profiles and active profile.
+- `PATCH /api/profiles/{profile_id}` updates name, height, or measurements.
+- `DELETE /api/profiles/{profile_id}` removes the profile and its personal data.
+- `PUT /api/account/active-profile/{profile_id}` switches the active profile.
+- `POST /api/profiles/{profile_id}/photo` uploads a JPEG, PNG, or WebP profile picture.
+
+Apply the Supabase migrations before using profile management. The profile migration adds
+the active profile relationship, validates that it belongs to the same account, and creates
+a private `profile-pictures` storage bucket.
+
 ## Required environment
 
 - `SUPABASE_URL`

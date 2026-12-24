@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
@@ -52,3 +52,45 @@ class OAuthStartResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class ProfileCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    height: Optional[str] = Field(default=None, max_length=100)
+    measurements: dict[str, Any] = Field(default_factory=dict)
+
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    height: Optional[str] = Field(default=None, max_length=100)
+    measurements: Optional[dict[str, Any]] = None
+
+    @model_validator(mode="after")
+    def require_update(self) -> "ProfileUpdateRequest":
+        if not self.model_fields_set:
+            raise ValueError("Provide a profile field to update.")
+        return self
+
+
+class ProfileResponse(BaseModel):
+    id: str
+    name: str
+    height: Optional[str] = None
+    measurements: dict[str, Any] = Field(default_factory=dict)
+    photo_url: Optional[str] = None
+
+
+class ProfileListResponse(BaseModel):
+    active_profile_id: Optional[str] = None
+    profiles: list[ProfileResponse]
+
+
+class ProfilePhotoResponse(BaseModel):
+    id: str
+    profile_id: str
+    photo_url: str
+    type: str
+
+
+class ActiveProfileResponse(BaseModel):
+    active_profile_id: str

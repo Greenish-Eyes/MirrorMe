@@ -1,14 +1,17 @@
 from contextlib import asynccontextmanager
+from uuid import UUID
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .auth_service import AuthServiceError, AuthSession, SupabaseAuthService
 from .config import Settings
+from .profile_service import ProfileService, ProfileServiceError
 from .schemas import (
     AccountUpdateRequest,
+    ActiveProfileResponse,
     AuthSessionResponse,
     AuthUserResponse,
     EmailPasswordRequest,
@@ -17,6 +20,11 @@ from .schemas import (
     OAuthStartResponse,
     PasswordRecoveryRequest,
     PasswordResetRequest,
+    ProfileCreateRequest,
+    ProfileListResponse,
+    ProfilePhotoResponse,
+    ProfileResponse,
+    ProfileUpdateRequest,
 )
 
 
@@ -29,6 +37,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timeout=10.0,
         )
         app.state.auth_service = SupabaseAuthService(client, resolved_settings)
+        app.state.profile_service = ProfileService(
+            client,
+            resolved_settings,
+            app.state.auth_service,
+        )
         yield
         await client.aclose()
 
@@ -52,6 +65,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def get_auth_service(request: Request) -> SupabaseAuthService:
         return request.app.state.auth_service
 
+    def get_profile_service(request: Request) -> ProfileService:
+        return request.app.state.profile_service
+
     def auth_error(exc: AuthServiceError) -> HTTPException:
         return HTTPException(status_code=exc.status_code, detail=exc.detail)
 
@@ -74,6 +90,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             email=user.email,
             created_at=user.created_at,
         )
+
+    def profile_response(profile) -> ProfileResponse:
+        return ProfileResponse(
+            id=profile.id,
+            name=profile.name,
+            height=profile.height,
+            measurements=profile.measurements,
+            photo_url=profile.photo_url,
+        )
+
+    def profile_list_response(profile_list) -> ProfileListResponse:
+        return ProfileListResponse(
+            active_profile_id=profile_list.active_profile_id,
+            profiles=[profile_response(profile) for profile in profile_list.profiles],
+        )
+
+    def profile_error(exc: ProfileServiceError) -> HTTPException:
+        return HTTPException(status_code=exc.status_code, detail=exc.detail)
 
     @app.post(
         "/api/auth/register",
@@ -192,12 +226,143 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def delete_account(
         credentials: HTTPAuthorizationCredentials = Depends(bearer),
         auth: SupabaseAuthService = Depends(get_auth_service),
+        profiles: ProfileService = Depends(get_profile_service),
     ):
         try:
+            storage_paths = await profiles.prepare_account_storage_cleanup(
+                credentials.credentials
+            )
             await auth.delete_account(credentials.credentials)
+            await profiles.delete_storage_paths(storage_paths)
         except AuthServiceError as exc:
             raise auth_error(exc) from exc
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
         return MessageResponse(message="Account and associated personal data deleted.")
+
+    @app.post("/api/profiles", response_model=ProfileResponse, status_code=201)
+    async def create_profile(
+        body: ProfileCreateRequest,
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        try:
+            profile = await profiles.create_profile(
+                credentials.credentials,
+                name=body.name,
+                height=body.height,
+                measurements=body.measurements,
+            )
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return profile_response(profile)
+
+    @app.get("/api/profiles", response_model=ProfileListResponse)
+    async def list_profiles(
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        try:
+            profile_list = await profiles.list_profiles(credentials.credentials)
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return profile_list_response(profile_list)
+
+    @app.patch("/api/profiles/{profile_id}", response_model=ProfileResponse)
+    async def update_profile(
+        profile_id: UUID,
+        body: ProfileUpdateRequest,
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        try:
+            profile = await profiles.update_profile(
+                credentials.credentials,
+                str(profile_id),
+                body.model_dump(exclude_unset=True),
+            )
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return profile_response(profile)
+
+    @app.delete("/api/profiles/{profile_id}", response_model=MessageResponse)
+    async def delete_profile(
+        profile_id: UUID,
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        try:
+            await profiles.delete_profile(credentials.credentials, str(profile_id))
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return MessageResponse(message="Profile and associated personal data deleted.")
+
+    @app.put(
+        "/api/account/active-profile/{profile_id}",
+        response_model=ActiveProfileResponse,
+    )
+    async def set_active_profile(
+        profile_id: UUID,
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        try:
+            active_profile_id = await profiles.set_active_profile(
+                credentials.credentials,
+                str(profile_id),
+            )
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return ActiveProfileResponse(active_profile_id=active_profile_id)
+
+    @app.post(
+        "/api/profiles/{profile_id}/photo",
+        response_model=ProfilePhotoResponse,
+    )
+    async def upload_profile_photo(
+        profile_id: UUID,
+        photo: UploadFile = File(...),
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),
+        profiles: ProfileService = Depends(get_profile_service),
+    ):
+        extensions = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+        }
+        extension = extensions.get(photo.content_type or "")
+        if extension is None:
+            raise HTTPException(
+                status_code=415,
+                detail="Upload a JPEG, PNG, or WebP image.",
+            )
+
+        content = await photo.read(5 * 1024 * 1024 + 1)
+        await photo.close()
+        if len(content) > 5 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413,
+                detail="Profile picture must be 5 MB or smaller.",
+            )
+        if not content:
+            raise HTTPException(status_code=400, detail="Profile picture is empty.")
+
+        try:
+            uploaded = await profiles.upload_profile_picture(
+                credentials.credentials,
+                str(profile_id),
+                content=content,
+                content_type=photo.content_type or "",
+                extension=extension,
+            )
+        except ProfileServiceError as exc:
+            raise profile_error(exc) from exc
+        return ProfilePhotoResponse(
+            id=uploaded.id,
+            profile_id=uploaded.profile_id,
+            photo_url=uploaded.photo_url,
+            type=uploaded.type,
+        )
 
     return app
 
