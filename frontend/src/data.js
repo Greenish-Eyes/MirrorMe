@@ -1,10 +1,10 @@
 export const wardrobeSeed = [
-  { id: "trench", name: "Classic Trench", brand: "Mango", size: "M", category: "Outerwear", emoji: "🧥", tone: "sand", price: "$129" },
-  { id: "tank", name: "Ribbed Tank", brand: "Uniqlo", size: "S", category: "Tops", emoji: "👚", tone: "cream", price: "$24" },
-  { id: "jeans", name: "Straight Jeans", brand: "Levi’s", size: "27", category: "Bottoms", emoji: "👖", tone: "denim", price: "$98" },
-  { id: "sneakers", name: "Retro Sneakers", brand: "New Balance", size: "38", category: "Shoes", emoji: "👟", tone: "pink", price: "$110" },
-  { id: "bag", name: "Shoulder Bag", brand: "COS", size: "One size", category: "Accessories", emoji: "👜", tone: "olive", price: "$89" },
-  { id: "blazer", name: "Tailored Blazer", brand: "Zara", size: "M", category: "Outerwear", emoji: "🥼", tone: "lilac", price: "$139" },
+  { id: "trench", name: "Classic Trench", brand: "Mango", size: "M", color: "Sand", category: "Outerwear", emoji: "🧥", tone: "sand", price: "$129" },
+  { id: "tank", name: "Ribbed Tank", brand: "Uniqlo", size: "S", color: "Cream", category: "Tops", emoji: "👚", tone: "cream", price: "$24" },
+  { id: "jeans", name: "Straight Jeans", brand: "Levi’s", size: "27", color: "Denim blue", category: "Bottoms", emoji: "👖", tone: "denim", price: "$98" },
+  { id: "sneakers", name: "Retro Sneakers", brand: "New Balance", size: "38", color: "Pink", category: "Shoes", emoji: "👟", tone: "pink", price: "$110" },
+  { id: "bag", name: "Shoulder Bag", brand: "COS", size: "One size", color: "Olive", category: "Accessories", emoji: "👜", tone: "olive", price: "$89" },
+  { id: "blazer", name: "Tailored Blazer", brand: "Zara", size: "M", color: "Lilac", category: "Outerwear", emoji: "🥼", tone: "lilac", price: "$139" },
 ];
 
 export const shoppingSeed = [
