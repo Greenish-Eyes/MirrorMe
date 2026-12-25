@@ -51,7 +51,17 @@ function App() {
   function addProduct(product) {
     const newProduct = { ...product, id: `product-${Date.now()}` };
     setProducts((current) => [newProduct, ...current]);
-    notify("Product added to your try-on list.");
+    notify("Product saved to your Wishlist.");
+  }
+
+  function updateProduct(id, details) {
+    setProducts((current) => current.map((product) => product.id === id ? { ...product, ...details } : product));
+  }
+
+  function removeProduct(id) {
+    setProducts((current) => current.filter((product) => product.id !== id));
+    setSelectedProducts((current) => current.filter((productId) => productId !== id));
+    notify("Product removed from your Wishlist.");
   }
 
   function tryProduct(item) {
@@ -128,7 +138,7 @@ function App() {
       case "My Wardrobe":
         return <MyWardrobe items={wardrobeItems} onAddItem={addWardrobeItem} onUpdateItem={updateWardrobeItem} onToggleFavorite={toggleWardrobeFavorite} onRemoveItem={(id) => { setWardrobeItems((current) => current.filter((item) => item.id !== id)); setSelectedOwned((current) => current.filter((itemId) => itemId !== id)); notify("Piece removed from your wardrobe."); }} onOpenShopping={() => setActivePage("Shopping")} onNotify={notify} />;
       case "Shopping":
-        return <Shopping products={products} onImport={addProduct} onTryOn={tryProduct} onNotify={notify} />;
+        return <Shopping products={products} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
       case "Outfit Studio":
         return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
       case "Outfits":
