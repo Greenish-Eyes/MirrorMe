@@ -33,11 +33,16 @@ The React/Vite frontend provides the main product experience:
 - Dashboard
 - My Profile
 - My Wardrobe
-- Shopping
+- Shopping and Wishlist
 - Outfit Studio
 - Saved Outfits
 - AI Stylist
 - Settings
+
+The Shopping page can attempt browser-side product metadata extraction from public product
+pages, then fall back to manual entry with a garment photo and optional size chart. Imported
+products are kept in the local Wishlist, where users can select sizes, compare measurements,
+open the original shopping page, or remove the item.
 
 The current frontend uses demo data and local component state. It is a working interface prototype, not yet a complete connection to the Python API or Clothsy AI.
 
@@ -145,7 +150,9 @@ MirrorMe is designed around account and profile ownership:
 - Clothsy AI is described in the product vision but is not yet connected to the application.
 - The frontend is currently a demo with local state.
 - 3D model generation is not yet implemented.
-- Product-link extraction and brand size-table matching are not yet implemented.
+- Browser product extraction depends on store CORS permissions; manual entry is available
+  when a store blocks metadata access.
+- Brand size-chart matching currently uses demo or manually entered chart data.
 - The frontend and Python backend are not yet fully connected.
 
 ## Contributing
