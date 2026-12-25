@@ -1,0 +1,13 @@
+name: Nano Banana AI Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  nano-banana:
+    uses: ./.github/workflows/ai-provider-pipeline.yml
+    with:
+      provider: Nano Banana AI
+      api_url: ${{ vars.NANO_BANANA_API_URL }}
+    secrets:
+      api_key: ${{ secrets.NANO_BANANA_API_KEY }}
