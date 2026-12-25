@@ -1,0 +1,13 @@
+name: Gemini AI Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  gemini:
+    uses: ./.github/workflows/ai-provider-pipeline.yml
+    with:
+      provider: Gemini AI
+      api_url: ${{ vars.GEMINI_API_URL }}
+    secrets:
+      api_key: ${{ secrets.GEMINI_API_KEY }}

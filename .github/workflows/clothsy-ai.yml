@@ -1,0 +1,13 @@
+name: Clothsy AI Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  clothsy:
+    uses: ./.github/workflows/ai-provider-pipeline.yml
+    with:
+      provider: Clothsy AI
+      api_url: ${{ vars.CLOTHSY_API_URL }}
+    secrets:
+      api_key: ${{ secrets.CLOTHSY_API_KEY }}
