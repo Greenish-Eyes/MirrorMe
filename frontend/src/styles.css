@@ -448,6 +448,29 @@ h1 { font-size: clamp(34px, 4.2vw, 48px); line-height: 1.12; font-weight: 700; l
 .saved-outfit-copy p { display: -webkit-box; overflow: hidden; margin-top: 7px; color: #89837e; font-size: 10px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .saved-outfit-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; }
 .saved-outfit-actions .button { min-height: 33px; padding: 0 9px; font-size: 10px; }
+.outfit-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 16px 0; padding: 12px; border-radius: 12px; background: #faf7f4; }
+.outfit-filters label { display: grid; gap: 5px; color: #766f69; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.outfit-filters select { min-width: 120px; padding: 8px 10px; border: 1px solid #e7e2de; border-radius: 8px; background: #fff; color: #403b37; font-size: 11px; }
+.scheduled-date { margin-top: 7px; color: #9e4a1e; font-size: 9px; }
+.is-favorite { color: #a85020; background: #fff0e5; }
+.favorite-badge { display: inline-flex; align-items: center; gap: 4px; }
+.outfit-detail-dialog { position: relative; width: min(620px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px; border-radius: 18px; background: #fffdfa; box-shadow: 0 24px 80px #2d211a33; }
+.outfit-detail-dialog h2 { margin-top: 5px; font-size: 22px; }
+.outfit-composition { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.outfit-composition h3 { grid-column: 1 / -1; font-size: 13px; }
+.outfit-composition-item { display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid #efebe7; border-radius: 10px; }
+.outfit-composition-item > span:first-child { font-size: 24px; }
+.outfit-composition-item strong, .outfit-composition-item small { display: block; }
+.outfit-composition-item strong { font-size: 10px; }
+.outfit-composition-item small { margin-top: 2px; color: #89837e; font-size: 9px; }
+.outfit-hairstyle { display: flex; align-items: center; gap: 9px; margin-top: 15px; padding: 11px; border-radius: 10px; background: #f2f8ef; color: #42683b; }
+.outfit-hairstyle strong, .outfit-hairstyle small { display: block; }
+.outfit-hairstyle strong { font-size: 10px; }
+.outfit-hairstyle small { margin-top: 2px; font-size: 9px; }
+.outfit-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #efebe7; }
+.outfit-edit-form label { display: grid; gap: 5px; color: #766f69; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.outfit-edit-form input, .outfit-edit-form select { width: 100%; padding: 9px 10px; border: 1px solid #e7e2de; border-radius: 9px; background: #fff; color: #403b37; font-size: 11px; }
+.outfit-edit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .stylist-welcome { position: relative; padding: 28px 32px; overflow: hidden; border-radius: 19px; background: linear-gradient(112deg,#302823,#75533f); color: #fff; }
 .stylist-welcome-icon { position: absolute; top: 27px; right: 7%; width: 63px; height: 63px; display: grid; place-items: center; border: 1px solid #ffffff38; border-radius: 20px; color: #ffd8b7; }
 .stylist-welcome .section-kicker { color: #f4c9a9; }
@@ -620,6 +643,8 @@ h1 { font-size: clamp(34px, 4.2vw, 48px); line-height: 1.12; font-weight: 700; l
   .saved-outfit-grid { grid-template-columns: 1fr; }
   .saved-outfit-card { grid-template-columns: 96px 1fr; }
   .saved-outfit-art { min-height: 125px; }
+  .outfit-composition, .outfit-edit-form { grid-template-columns: 1fr; }
+  .outfit-composition h3, .outfit-edit-actions { grid-column: auto; }
   .stylist-welcome { padding: 23px 19px; }
   .stylist-welcome h2 { font-size: 24px; }
   .stylist-welcome-icon { top: 22px; right: 16px; width: 46px; height: 46px; }

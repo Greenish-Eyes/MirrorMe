@@ -21,6 +21,8 @@ function App() {
   const [selectedOwned, setSelectedOwned] = useState(startingOwnedItems);
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [savedLooks, setSavedLooks] = useState([]);
+  const [editingLookId, setEditingLookId] = useState(null);
+  const [hairstyleRecommendation, setHairstyleRecommendation] = useState("");
   const [notice, setNotice] = useState("");
   const noticeTimeout = useRef(null);
   const activeProfile = useMemo(() => profiles.find((profile) => profile.id === activeProfileId) || profiles[0] || { id: "", name: "You" }, [profiles, activeProfileId]);
@@ -79,11 +81,29 @@ function App() {
       notify("Add at least one piece to your look before saving.");
       return;
     }
+    if (editingLookId) {
+      setSavedLooks((current) => current.map((look) => look.id === editingLookId ? {
+        ...look,
+        items: [...selectedOwned],
+        products: [...selectedProducts],
+        hairstyle: hairstyleRecommendation || look.hairstyle,
+        updatedAt: new Date().toISOString(),
+      } : look));
+      setEditingLookId(null);
+      notify("Outfit updated.");
+      return;
+    }
     setSavedLooks((current) => [{
       id: Date.now(),
       name: `Look ${current.length + 1}`,
       items: [...selectedOwned],
       products: [...selectedProducts],
+      occasion: "Everyday",
+      season: "Any season",
+      style: "Casual",
+      scheduledDate: "",
+      favorite: false,
+      hairstyle: hairstyleRecommendation,
       savedAt: new Date().toISOString(),
     }, ...current]);
     notify("Look saved to your outfits.");
@@ -92,8 +112,14 @@ function App() {
   function restoreLook(look) {
     setSelectedOwned(look.items);
     setSelectedProducts(look.products);
+    setEditingLookId(look.id);
+    setHairstyleRecommendation(look.hairstyle || "");
     setActivePage("Outfit Studio");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function updateLook(id, details) {
+    setSavedLooks((current) => current.map((look) => look.id === id ? { ...look, ...details, updatedAt: new Date().toISOString() } : look));
   }
 
   function createProfile(name) {
@@ -144,9 +170,9 @@ function App() {
       case "Outfit Studio":
         return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
       case "Outfits":
-        return <Outfits looks={savedLooks} wardrobeItems={wardrobeItems} products={products} onRestore={restoreLook} onDelete={(id) => { setSavedLooks((current) => current.filter((look) => look.id !== id)); notify("Look removed from your outfits."); }} onNewLook={() => setActivePage("Outfit Studio")} />;
+        return <Outfits looks={savedLooks} wardrobeItems={wardrobeItems} products={products} onRestore={restoreLook} onUpdateLook={updateLook} onDelete={(id) => { setSavedLooks((current) => current.filter((look) => look.id !== id)); notify("Look removed from your outfits."); }} onNewLook={() => { setEditingLookId(null); setSelectedOwned([]); setSelectedProducts([]); setActivePage("Outfit Studio"); }} />;
       case "AI Stylist":
-        return <AIStylist wardrobeItems={wardrobeItems} selectedCount={selectedOwned.length + selectedProducts.length} onOpenStudio={() => setActivePage("Outfit Studio")} onNotify={notify} />;
+        return <AIStylist wardrobeItems={wardrobeItems} selectedCount={selectedOwned.length + selectedProducts.length} onOpenStudio={() => setActivePage("Outfit Studio")} onSaveHairstyle={setHairstyleRecommendation} onNotify={notify} />;
       case "Settings":
         return <Settings profiles={profiles} activeProfileId={activeProfileId} onAddProfile={createProfile} onRemoveProfile={removeProfile} onNotify={notify} />;
       case "Dashboard":
