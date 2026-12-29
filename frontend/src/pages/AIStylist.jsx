@@ -7,7 +7,7 @@ const hairstyleIdeas = [
   { name: "Natural volume", detail: "Keep it soft, lively, and effortlessly you.", emoji: "✨" },
 ];
 
-export default function AIStylist({ wardrobeItems, selectedCount, onOpenStudio, onNotify }) {
+export default function AIStylist({ wardrobeItems, selectedCount, onOpenStudio, onSaveHairstyle, onNotify }) {
   const [selectedHair, setSelectedHair] = useState("Soft waves");
   const [savedIdea, setSavedIdea] = useState(false);
   const anchorItem = wardrobeItems.find((item) => item.category === "Outerwear") || wardrobeItems[0];
@@ -20,7 +20,7 @@ export default function AIStylist({ wardrobeItems, selectedCount, onOpenStudio, 
       </section>
       <section className="panel hairstyle-panel"><SectionHeading title="Hair, your way" subtitle="Hairstyle ideas to finish the look." />
         <div className="hairstyle-list">{hairstyleIdeas.map((idea) => <button className={`hairstyle-option ${selectedHair === idea.name ? "hairstyle-selected" : ""}`} key={idea.name} onClick={() => setSelectedHair(idea.name)}><span className="hairstyle-emoji">{idea.emoji}</span><span><strong>{idea.name}</strong><small>{idea.detail}</small></span>{selectedHair === idea.name && <Icon name="check" size={16} />}</button>)}</div>
-        <Button onClick={() => onNotify(`${selectedHair} added to your style notes.`)}><Icon name="heart" size={15} /> Save hairstyle idea</Button>
+        <Button onClick={() => { onSaveHairstyle(selectedHair); onNotify(`${selectedHair} saved for your next outfit.`); }}><Icon name="heart" size={15} /> Save hairstyle idea</Button>
       </section>
     </div>
     <div className="stylist-disclaimer"><Icon name="lock" size={15} /><span>Styling ideas are optional inspiration, not body or beauty rules. Your profile details stay private.</span><span>{selectedCount} pieces in your current look</span></div>
