@@ -8,6 +8,6 @@ jobs:
     uses: ./.github/workflows/ai-provider-pipeline.yml
     with:
       provider: Gemini AI
-      api_url: ${{ vars.GEMINI_API_URL }}
+      api_url: ${{ vars.GEMINI_API_URL || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent' }}
     secrets:
       api_key: ${{ secrets.GEMINI_API_KEY }}
