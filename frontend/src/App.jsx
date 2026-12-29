@@ -107,6 +107,8 @@ function App() {
       height: "168",
       size: "M",
       unit: "cm",
+      fitPreference: "regular",
+      brandSizes: {},
       measurements: { chest: "", waist: "", hips: "", shoulders: "", inseam: "" },
       photos: {},
     };
@@ -138,7 +140,7 @@ function App() {
       case "My Wardrobe":
         return <MyWardrobe items={wardrobeItems} onAddItem={addWardrobeItem} onUpdateItem={updateWardrobeItem} onToggleFavorite={toggleWardrobeFavorite} onRemoveItem={(id) => { setWardrobeItems((current) => current.filter((item) => item.id !== id)); setSelectedOwned((current) => current.filter((itemId) => itemId !== id)); notify("Piece removed from your wardrobe."); }} onOpenShopping={() => setActivePage("Shopping")} onNotify={notify} />;
       case "Shopping":
-        return <Shopping products={products} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
+        return <Shopping products={products} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onUpdateProfile={updateProfile} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
       case "Outfit Studio":
         return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
       case "Outfits":
