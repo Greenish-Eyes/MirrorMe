@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button, GarmentArt, Icon, SectionHeading } from "../components/Ui.jsx";
 
 const categories = ["Tops", "Bottoms", "Dresses", "Outerwear", "Shoes", "Accessories", "Other"];
@@ -111,20 +111,47 @@ function parseSizeChart(text) {
   return rows.length ? { unit: "cm", rows } : null;
 }
 
-function fitSummary(product, profile) {
-  if (!product?.sizeChart?.rows?.length) return "No size chart is available for this product.";
-  const row = product.sizeChart.rows.find((chartRow) => chartRow.size === product.selectedSize);
-  if (!row) return "Select a size to compare it with your measurements.";
-  const profileMeasurements = profile?.measurements || {};
-  const comparisons = ["chest", "waist", "hips"].filter((key) => profileMeasurements[key] && row[key]).map((key) => Number(profileMeasurements[key]) - Number(row[key]));
-  if (!comparisons.length) return "Add chest, waist, or hips measurements to compare fit.";
-  if (comparisons.every((difference) => Math.abs(difference) <= 4)) return "Likely good fit based on your measurements.";
-  if (comparisons.some((difference) => difference > 4)) return "This size may run small for your measurements.";
-  if (comparisons.some((difference) => difference < -4)) return "This size may run roomy for your measurements.";
-  return "Fit is mixed; check the chart and your measurements.";
+const fitTargets = { slim: 2, regular: 5, oversized: 9 };
+const chartFields = ["chest", "waist", "hips", "inseam", "footLength"];
+
+function measurementComparisons(product, profile) {
+  const row = product?.sizeChart?.rows?.find((chartRow) => chartRow.size === product.selectedSize);
+  if (!row) return [];
+  return chartFields.filter((key) => profile?.measurements?.[key] && row[key]).map((key) => {
+    const body = Number(profile.measurements[key]);
+    const garment = Number(row[key]);
+    const difference = garment - body;
+    const tolerance = key === "footLength" ? 0.5 : 4;
+    return {
+      key,
+      body,
+      garment,
+      difference,
+      status: Math.abs(difference) <= tolerance ? "Matches" : difference < 0 ? "Differs — tight" : "Differs — roomy",
+    };
+  }).filter((item) => Number.isFinite(item.body) && Number.isFinite(item.garment));
 }
 
-export default function Shopping({ products, activeProfile, onImport, onUpdateProduct, onRemoveProduct, onTryOn, onNotify }) {
+function recommendSize(product, profile) {
+  const rows = product?.sizeChart?.rows || [];
+  const preference = profile?.fitPreference || "regular";
+  const targetEase = fitTargets[preference] ?? fitTargets.regular;
+  const candidates = rows.map((row) => {
+    const comparisons = chartFields.filter((key) => profile?.measurements?.[key] && row[key]).map((key) => {
+      const ease = Number(row[key]) - Number(profile.measurements[key]);
+      return { ease, weight: key === "footLength" ? 2 : 1 };
+    }).filter((item) => Number.isFinite(item.ease));
+    if (!comparisons.length) return { row, score: Number.POSITIVE_INFINITY };
+    const score = comparisons.reduce((total, item) => total + Math.abs(item.ease - targetEase) * item.weight, 0)
+      / comparisons.reduce((total, item) => total + item.weight, 0);
+    return { row, score };
+  }).filter((item) => Number.isFinite(item.score));
+  if (!candidates.length) return null;
+  candidates.sort((left, right) => left.score - right.score);
+  return candidates[0].row.size;
+}
+
+export default function Shopping({ products, activeProfile, onImport, onUpdateProduct, onUpdateProfile, onRemoveProduct, onTryOn, onNotify }) {
   const [url, setUrl] = useState("");
   const [productName, setProductName] = useState("");
   const [showImport, setShowImport] = useState(false);
@@ -133,12 +160,24 @@ export default function Shopping({ products, activeProfile, onImport, onUpdatePr
   const [manualDraft, setManualDraft] = useState(emptyManualDraft);
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [selectedSize, setSelectedSize] = useState("");
+  const [brandSizeDraft, setBrandSizeDraft] = useState("");
+  const [fitPreference, setFitPreference] = useState(activeProfile?.fitPreference || "regular");
 
   const selectedProduct = useMemo(() => products.find((product) => product.id === selectedProductId), [products, selectedProductId]);
   const selectedChartRow = selectedProduct?.sizeChart?.rows?.find((row) => row.size === selectedSize);
-  const chartFields = selectedProduct?.sizeChart?.rows?.length
+  const visibleChartFields = selectedProduct?.sizeChart?.rows?.length
     ? ["chest", "waist", "hips", "inseam", "footLength"].filter((field) => selectedProduct.sizeChart.rows.some((row) => row[field]))
     : [];
+  const comparisons = useMemo(() => measurementComparisons({ ...selectedProduct, selectedSize }, activeProfile), [selectedProduct, selectedSize, activeProfile]);
+  const recommendation = useMemo(() => recommendSize(selectedProduct, { ...activeProfile, fitPreference }), [selectedProduct, activeProfile, fitPreference]);
+
+  useEffect(() => {
+    setFitPreference(activeProfile?.fitPreference || "regular");
+  }, [activeProfile?.id, activeProfile?.fitPreference]);
+
+  useEffect(() => {
+    setBrandSizeDraft(activeProfile?.brandSizes?.[selectedProduct?.brand] || "");
+  }, [activeProfile, selectedProduct?.brand]);
 
   function openImport(mode = "url") {
     setImportMode(mode);
@@ -249,6 +288,25 @@ export default function Shopping({ products, activeProfile, onImport, onUpdatePr
     setSelectedSize(product.selectedSize || product.sizes?.[0] || "");
   }
 
+  function saveBrandSize() {
+    if (!brandSizeDraft.trim()) {
+      onNotify("Enter the size you usually wear for this brand.");
+      return;
+    }
+    onUpdateProfile(activeProfile.id, {
+      brandSizes: {
+        ...(activeProfile.brandSizes || {}),
+        [selectedProduct.brand]: brandSizeDraft.trim(),
+      },
+    });
+    onNotify(`${selectedProduct.brand} size saved as ${brandSizeDraft.trim()}.`);
+  }
+
+  function updateFitPreference(value) {
+    setFitPreference(value);
+    onUpdateProfile(activeProfile.id, { fitPreference: value });
+  }
+
   function saveSize() {
     if (!selectedSize) {
       onNotify("Select an available size.");
@@ -309,11 +367,14 @@ export default function Shopping({ products, activeProfile, onImport, onUpdatePr
         <button className="product-detail-close" aria-label="Close product details" onClick={() => setSelectedProductId(null)}><Icon name="close" size={18} /></button>
         <div className="product-detail-hero"><GarmentArt item={selectedProduct} /><div><span className="section-kicker">{selectedProduct.brand}</span><h2>{selectedProduct.name}</h2><p>{selectedProduct.category}{selectedProduct.color ? ` · ${selectedProduct.color}` : ""}</p><strong>{selectedProduct.price}</strong>{selectedProduct.description && <p className="product-detail-description">{selectedProduct.description}</p>}</div></div>
         <div className="product-detail-section"><h3>Choose a size</h3>{selectedProduct.sizes?.length ? <div className="size-options">{selectedProduct.sizes.map((size) => <button key={size} className={selectedSize === size ? "selected" : ""} onClick={() => setSelectedSize(size)}>{size}</button>)}</div> : <p>No available sizes were imported.</p>}<div className="size-save-row"><Button variant="primary" onClick={saveSize}>Save selected size</Button>{selectedProduct.url && <a className="product-source" href={selectedProduct.url} target="_blank" rel="noreferrer">Open original shopping page <Icon name="arrow" size={14} /></a>}</div></div>
+        <div className="product-detail-section"><h3>Your fit preferences</h3><div className="fit-preference-options">{["slim", "regular", "oversized"].map((fit) => <button key={fit} className={fitPreference === fit ? "selected" : ""} onClick={() => updateFitPreference(fit)}>{fit}</button>)}</div><p className="size-chart-unit">Recommendations will adjust for the amount of ease you prefer.</p></div>
         <div className="product-detail-section"><h3>Brand size chart</h3>{selectedProduct.sizeChart?.rows?.length ? <>
-          <div className="size-chart-scroll"><table className="size-chart"><thead><tr><th>Size</th>{chartFields.map((field) => <th key={field}>{field === "footLength" ? "Foot length" : field}</th>)}</tr></thead><tbody>{selectedProduct.sizeChart.rows.map((row) => <tr key={row.size} className={selectedSize === row.size ? "selected" : ""}><td>{row.size}</td>{chartFields.map((field) => <td key={field}>{row[field] || "—"}</td>)}</tr>)}</tbody></table></div>
+          <div className="size-chart-scroll"><table className="size-chart"><thead><tr><th>Size</th>{visibleChartFields.map((field) => <th key={field}>{field === "footLength" ? "Foot length" : field}</th>)}</tr></thead><tbody>{selectedProduct.sizeChart.rows.map((row) => <tr key={row.size} className={selectedSize === row.size ? "selected" : ""}><td>{row.size}</td>{visibleChartFields.map((field) => <td key={field}>{row[field] || "—"}</td>)}</tr>)}</tbody></table></div>
           <p className="size-chart-unit">Measurements in {selectedProduct.sizeChart.unit || "cm"}.</p>
-          {selectedChartRow && <div className="fit-comparison"><strong>{fitSummary({ ...selectedProduct, selectedSize }, activeProfile)}</strong><span>Compared with {activeProfile?.name || "your"} saved measurements.</span></div>}
+          {recommendation && <div className="size-recommendation"><strong>Recommended size: {recommendation}</strong><span>Based on your measurements and {fitPreference} fit preference.</span>{activeProfile?.brandSizes?.[selectedProduct.brand] && <span>Your usual {selectedProduct.brand} size: {activeProfile.brandSizes[selectedProduct.brand]}.</span>}</div>}
+          {selectedChartRow && <div className="fit-comparison"><strong>Measurement comparison</strong>{comparisons.length ? comparisons.map((item) => <span key={item.key}>{item.key}: {item.status} ({item.garment} chart vs {item.body} yours)</span>) : <span>Add chest, waist, hips, inseam, or foot length measurements to compare fit.</span>}</div>}
         </> : <p>No size chart is available for this product.</p>}</div>
+        <div className="product-detail-section"><h3>Save your usual brand size</h3><div className="brand-size-save"><input value={brandSizeDraft} onChange={(event) => setBrandSizeDraft(event.target.value)} placeholder={`Your usual ${selectedProduct.brand} size`} aria-label={`Usual ${selectedProduct.brand} size`} /><Button onClick={saveBrandSize}>Save brand size</Button></div>{activeProfile?.brandSizes?.[selectedProduct.brand] && <p className="size-chart-unit">Saved for {selectedProduct.brand}: {activeProfile.brandSizes[selectedProduct.brand]}</p>}</div>
         <div className="product-detail-footer"><Button onClick={() => onTryOn(selectedProduct)}><Icon name="sparkle" size={15} /> Try with my wardrobe</Button><button className="remove-wishlist" onClick={removeSelectedProduct}><Icon name="trash" size={14} /> Remove from Wishlist</button></div>
       </section>
     </div>}
