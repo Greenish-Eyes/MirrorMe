@@ -23,6 +23,8 @@ function App() {
   const [savedLooks, setSavedLooks] = useState([]);
   const [editingLookId, setEditingLookId] = useState(null);
   const [hairstyleRecommendation, setHairstyleRecommendation] = useState("");
+  const [outfitPreviewUrl, setOutfitPreviewUrl] = useState("");
+  const [generatingPreview, setGeneratingPreview] = useState(false);
   const [notice, setNotice] = useState("");
   const noticeTimeout = useRef(null);
   const activeProfile = useMemo(() => profiles.find((profile) => profile.id === activeProfileId) || profiles[0] || { id: "", name: "You" }, [profiles, activeProfileId]);
@@ -118,6 +120,41 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function generateOutfitPreview() {
+    const selectedItems = [...wardrobeItems.filter((item) => selectedOwned.includes(item.id)), ...products.filter((item) => selectedProducts.includes(item.id))]
+      .map((item) => ({
+        name: item.name,
+        brand: item.brand || "",
+        category: item.category || "",
+        photo: item.photo || "",
+      }));
+    if (!selectedItems.length) {
+      notify("Choose at least one garment before generating a preview.");
+      return;
+    }
+    setGeneratingPreview(true);
+    try {
+      const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+      const response = await fetch(`${apiUrl}/api/outfit-preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile_photo: activeProfile.photos?.front || "",
+          occasion: "Everyday",
+          items: selectedItems,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Preview generation failed.");
+      setOutfitPreviewUrl(payload.image_url);
+      notify(`Outfit preview generated with ${payload.provider}.`);
+    } catch (error) {
+      notify(error.message || "The preview provider could not be reached.");
+    } finally {
+      setGeneratingPreview(false);
+    }
+  }
+
   function updateLook(id, details) {
     setSavedLooks((current) => current.map((look) => look.id === id ? { ...look, ...details, updatedAt: new Date().toISOString() } : look));
   }
@@ -168,7 +205,7 @@ function App() {
       case "Shopping":
         return <Shopping products={products} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onUpdateProfile={updateProfile} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
       case "Outfit Studio":
-        return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
+        return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onGeneratePreview={generateOutfitPreview} previewUrl={outfitPreviewUrl} generatingPreview={generatingPreview} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
       case "Outfits":
         return <Outfits looks={savedLooks} wardrobeItems={wardrobeItems} products={products} onRestore={restoreLook} onUpdateLook={updateLook} onDelete={(id) => { setSavedLooks((current) => current.filter((look) => look.id !== id)); notify("Look removed from your outfits."); }} onNewLook={() => { setEditingLookId(null); setSelectedOwned([]); setSelectedProducts([]); setActivePage("Outfit Studio"); }} />;
       case "AI Stylist":

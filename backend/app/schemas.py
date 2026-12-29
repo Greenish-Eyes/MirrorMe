@@ -94,3 +94,21 @@ class ProfilePhotoResponse(BaseModel):
 
 class ActiveProfileResponse(BaseModel):
     active_profile_id: str
+
+
+class OutfitPreviewItem(BaseModel):
+    name: str = Field(min_length=1)
+    brand: str = Field(default="")
+    category: str = Field(default="")
+    photo: str | None = None
+
+
+class OutfitPreviewRequest(BaseModel):
+    profile_photo: str | None = None
+    items: list[OutfitPreviewItem] = Field(min_length=1)
+    occasion: str = Field(default="Everyday")
+
+
+class OutfitPreviewResponse(BaseModel):
+    image_url: str
+    provider: str

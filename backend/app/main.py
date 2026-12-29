@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .auth_service import AuthServiceError, AuthSession, SupabaseAuthService
 from .config import Settings
+from .outfit_preview_service import OutfitPreviewError, OutfitPreviewService
 from .profile_service import ProfileService, ProfileServiceError
 from .schemas import (
     AccountUpdateRequest,
@@ -17,6 +18,8 @@ from .schemas import (
     EmailPasswordRequest,
     MessageResponse,
     OAuthCallbackRequest,
+    OutfitPreviewRequest,
+    OutfitPreviewResponse,
     OAuthStartResponse,
     PasswordRecoveryRequest,
     PasswordResetRequest,
@@ -41,6 +44,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             client,
             resolved_settings,
             app.state.auth_service,
+        )
+        app.state.outfit_preview_service = OutfitPreviewService(
+            client,
+            resolved_settings,
         )
         yield
         await client.aclose()
@@ -67,6 +74,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def get_profile_service(request: Request) -> ProfileService:
         return request.app.state.profile_service
+
+    def get_outfit_preview_service(request: Request) -> OutfitPreviewService:
+        return request.app.state.outfit_preview_service
 
     def auth_error(exc: AuthServiceError) -> HTTPException:
         return HTTPException(status_code=exc.status_code, detail=exc.detail)
@@ -108,6 +118,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def profile_error(exc: ProfileServiceError) -> HTTPException:
         return HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+    def outfit_preview_error(exc: OutfitPreviewError) -> HTTPException:
+        return HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+    @app.post("/api/outfit-preview", response_model=OutfitPreviewResponse)
+    async def generate_outfit_preview(
+        body: OutfitPreviewRequest,
+        previews: OutfitPreviewService = Depends(get_outfit_preview_service),
+    ):
+        try:
+            preview = await previews.generate(
+                profile_photo=body.profile_photo,
+                items=[item.model_dump() for item in body.items],
+                occasion=body.occasion,
+            )
+        except OutfitPreviewError as exc:
+            raise outfit_preview_error(exc) from exc
+        return OutfitPreviewResponse(
+            image_url=preview.image_url,
+            provider=preview.provider,
+        )
 
     @app.post(
         "/api/auth/register",
