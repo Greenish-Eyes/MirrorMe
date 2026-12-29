@@ -33,3 +33,15 @@ a private `profile-pictures` storage bucket.
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `MIRROR_ME_STATE_SECRET` - long random value used to sign OAuth state
 - `CORS_ORIGINS` - comma-separated frontend origins
+
+## Outfit preview providers
+
+Configure provider secrets in `backend/.env`; never expose them through the frontend:
+
+- `GEMINI_API_KEY`
+- `GEMINI_API_URL` - optional; defaults to Gemini 2.5 Flash Image
+- `NANO_BANANA_API_KEY` - optional fallback
+- `NANO_BANANA_API_URL` - optional fallback
+
+Set `VITE_API_URL` in `frontend/.env` to the FastAPI origin. The backend tries Gemini
+first and Nano Banana second when both providers are configured.
