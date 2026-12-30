@@ -502,6 +502,38 @@ h1 { font-size: clamp(34px, 4.2vw, 48px); line-height: 1.12; font-weight: 700; l
 .hairstyle-option > svg { color: #b35f31; }
 .stylist-disclaimer { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border-radius: 10px; background: #f8f5f2; color: #88817b; font-size: 9px; }
 .stylist-disclaimer > span:nth-child(2) { flex: 1; }
+
+.stylist-preferences { padding: 21px; }
+.preference-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 17px; }
+.preference-grid fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.preference-grid legend, .preference-field { color: #615a55; font-size: 10px; font-weight: 700; }
+.choice-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.choice-list button { padding: 7px 11px; border: 1px solid #eee6df; border-radius: 999px; background: #fff; color: #726a64; font: inherit; font-size: 10px; cursor: pointer; }
+.choice-list button.choice-selected { border-color: #bd6a3c; background: #fff3eb; color: #9b4e27; }
+.preference-field { display: grid; gap: 7px; }
+.preference-field select { min-height: 38px; padding: 8px 11px; border: 1px solid #e8e1dc; border-radius: 9px; background: #fff; color: #403a36; font: inherit; }
+.stylist-preference-actions { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 15px; border-top: 1px solid #f0ece8; }
+.stylist-preference-actions > span { color: #8a827c; font-size: 9px; }
+.ai-outfit-pieces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 15px 0; }
+.ai-outfit-piece { display: grid; justify-items: center; min-height: 112px; padding: 12px 8px; border-radius: 12px; text-align: center; }
+.ai-outfit-piece .item-emoji { font-size: 25px; }
+.ai-outfit-piece strong { margin-top: 7px; font-size: 10px; }
+.ai-outfit-piece small { margin-top: 3px; color: #776f69; font-size: 8px; }
+.ai-outfit-empty { display: grid; place-items: center; min-height: 180px; margin: 15px 0; border: 1px dashed #dfd5ce; border-radius: 12px; color: #9a918a; text-align: center; }
+.ai-outfit-empty p { max-width: 250px; margin: 8px auto 0; font-size: 10px; }
+.styling-explanation { margin-top: 14px; padding: 13px; border-radius: 11px; background: #f7f3ef; }
+.styling-explanation p { margin-top: 6px; color: #716963; font-size: 10px; line-height: 1.55; }
+.missing-pieces-panel { padding: 21px; }
+.missing-piece-list { display: grid; gap: 10px; margin-top: 17px; }
+.missing-piece-list > div { display: flex; align-items: center; gap: 11px; padding: 11px; border: 1px solid #eee7e2; border-radius: 11px; }
+.missing-piece-list > div > span { width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: #fff1e7; color: #ad5b30; }
+.missing-piece-list strong, .missing-piece-list small { display: block; }
+.missing-piece-list strong { font-size: 10px; }
+.missing-piece-list small { margin-top: 3px; color: #8b847e; font-size: 8px; }
+.missing-piece-empty { margin-top: 18px; color: #817970; font-size: 10px; line-height: 1.5; }
+.preference-summary { display: grid; gap: 5px; margin-top: 18px; padding-top: 15px; border-top: 1px solid #eee8e3; }
+.preference-summary strong { font-size: 10px; }
+.preference-summary span { color: #857d77; font-size: 9px; }
 .settings-layout { grid-template-columns: 1fr 1fr; align-items: start; }
 .settings-panel { padding: 21px; }
 .settings-layout > .settings-panel:first-child { grid-column: 1 / -1; }
@@ -540,7 +572,7 @@ h1 { font-size: clamp(34px, 4.2vw, 48px); line-height: 1.12; font-weight: 700; l
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shop-card .item-art { height: clamp(110px, 26vw, 170px); }
   .profile-grid { grid-template-columns: 1fr; }
-  .dashboard-suggestions, .stylist-grid, .studio-layout { grid-template-columns: 1fr; }
+  .dashboard-suggestions, .stylist-grid, .studio-layout, .preference-grid { grid-template-columns: 1fr; }
   .studio-photo-frame { height: 470px; }
   .owned-wardrobe-grid, .shopping-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .settings-layout { grid-template-columns: 1fr; }

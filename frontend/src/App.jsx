@@ -209,7 +209,10 @@ function App() {
       case "Outfits":
         return <Outfits looks={savedLooks} wardrobeItems={wardrobeItems} products={products} onRestore={restoreLook} onUpdateLook={updateLook} onDelete={(id) => { setSavedLooks((current) => current.filter((look) => look.id !== id)); notify("Look removed from your outfits."); }} onNewLook={() => { setEditingLookId(null); setSelectedOwned([]); setSelectedProducts([]); setActivePage("Outfit Studio"); }} />;
       case "AI Stylist":
-        return <AIStylist wardrobeItems={wardrobeItems} selectedCount={selectedOwned.length + selectedProducts.length} onOpenStudio={() => setActivePage("Outfit Studio")} onSaveHairstyle={setHairstyleRecommendation} onNotify={notify} />;
+        return <AIStylist wardrobeItems={wardrobeItems} onOpenStudio={() => setActivePage("Outfit Studio")} onNotify={notify} onSaveOutfit={(look) => {
+          setSavedLooks((current) => [look, ...current]);
+          notify("AI outfit saved to your outfits.");
+        }} />;
       case "Settings":
         return <Settings profiles={profiles} activeProfileId={activeProfileId} onAddProfile={createProfile} onRemoveProfile={removeProfile} onNotify={notify} />;
       case "Dashboard":
