@@ -5,7 +5,7 @@ import { wardrobeCategories } from "../data.js";
 const icons = { Tops: "👚", Bottoms: "👖", Dresses: "👗", Outerwear: "🧥", Shoes: "👟", Accessories: "👜", Other: "🧢" };
 const emptyDraft = { name: "", brand: "", category: "Tops", color: "", size: "", description: "", photo: "" };
 
-export default function MyWardrobe({ items, onAddItem, onUpdateItem, onToggleFavorite, onRemoveItem, onOpenShopping, onNotify }) {
+export default function MyWardrobe({ items, savedLooks, onAddItem, onUpdateItem, onToggleFavorite, onRemoveItem, onOpenShopping, onNotify }) {
   const [category, setCategory] = useState("All");
   const [brandFilter, setBrandFilter] = useState("All");
   const [colorFilter, setColorFilter] = useState("All");
@@ -35,6 +35,30 @@ export default function MyWardrobe({ items, onAddItem, onUpdateItem, onToggleFav
   }, {}), [items]);
   const topCategory = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1])[0];
   const favoriteCount = items.filter((item) => item.favorite).length;
+  const usage = useMemo(() => items.map((item) => {
+    const usedIn = savedLooks.filter((look) => (look.items || []).includes(item.id)).length;
+    const price = Number.parseFloat(String(item.price || "").replace(/[^0-9.]/g, ""));
+    return {
+      ...item,
+      usedIn,
+      costPerWear: price > 0 && usedIn > 0 ? price / usedIn : null,
+    };
+  }), [items, savedLooks]);
+  const versatilePieces = [...usage].sort((a, b) => b.usedIn - a.usedIn).filter((item) => item.usedIn > 0).slice(0, 3);
+  const duplicateGroups = useMemo(() => {
+    const groups = {};
+    items.forEach((item) => {
+      const key = `${item.category}:${item.color || ""}`.toLowerCase();
+      (groups[key] ||= []).push(item);
+    });
+    return Object.values(groups).filter((group) => group.length > 1);
+  }, [items]);
+  const capsuleCategories = ["Tops", "Bottoms", "Outerwear", "Shoes"];
+  const capsule = capsuleCategories.flatMap((category) => items.filter((item) => item.category === category).sort((a, b) => {
+    const aUsage = usage.find((entry) => entry.id === a.id)?.usedIn || 0;
+    const bUsage = usage.find((entry) => entry.id === b.id)?.usedIn || 0;
+    return bUsage - aUsage;
+  }).slice(0, category === "Tops" ? 2 : 1));
 
   function openCreate() {
     setEditingId(null);
@@ -136,6 +160,15 @@ export default function MyWardrobe({ items, onAddItem, onUpdateItem, onToggleFav
         <article><span>Categories</span><strong>{Object.keys(categoryCounts).length}</strong><small>{topCategory ? `Most: ${topCategory[0]}` : "Start adding pieces"}</small></article>
         <article><span>Brands</span><strong>{brands.length}</strong><small>In your wardrobe</small></article>
       </div>
+
+      <section className="sustainability-panel">
+        <SectionHeading title="Make more of what you own" subtitle="Versatility, duplicate awareness, and a smaller capsule." />
+        <div className="sustainability-grid">
+          <article><span className="section-kicker">MOST USED</span>{versatilePieces.length ? versatilePieces.map((item) => <div className="sustainability-row" key={item.id}><strong>{item.name}</strong><span>{item.usedIn} saved outfit{item.usedIn === 1 ? "" : "s"}{item.costPerWear ? ` · $${item.costPerWear.toFixed(2)} per wear` : ""}</span></div>) : <p>Save outfits to see which pieces work hardest.</p>}</article>
+          <article><span className="section-kicker">POSSIBLE DUPLICATES</span>{duplicateGroups.length ? duplicateGroups.slice(0, 3).map((group) => <div className="sustainability-row" key={group.map((item) => item.id).join("-")}><strong>{group.map((item) => item.name).join(" + ")}</strong><span>Similar category and color; compare before buying.</span></div>) : <p>No obvious category-and-color duplicates found.</p>}</article>
+          <article><span className="section-kicker">CAPSULE SUGGESTION</span>{capsule.length ? <div className="capsule-pieces">{capsule.map((item) => <span key={item.id}>{item.name}</span>)}</div> : <p>Add more pieces to build a capsule.</p>}<small>Start with versatile tops, bottoms, a layer, and shoes.</small></article>
+        </div>
+      </section>
 
       <div className="wardrobe-tools wardrobe-tools-page">
         <div className="filter-list" aria-label="Filter wardrobe">{wardrobeCategories.map((filter) => <button key={filter} className={`filter-chip ${category === filter ? "selected" : ""}`} onClick={() => setCategory(filter)}>{filter}</button>)}</div>
