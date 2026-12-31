@@ -45,3 +45,17 @@ Configure provider secrets in `backend/.env`; never expose them through the fron
 
 Set `VITE_API_URL` in `frontend/.env` to the FastAPI origin. The backend tries Gemini
 first and Nano Banana second when both providers are configured.
+
+### GitHub Actions provider validation
+
+The Gemini and Nano Banana workflows run on `workflow_dispatch` and do not read
+`backend/.env`. Configure the provider values in the repository's **Settings >
+Secrets and variables > Actions** page:
+
+- Gemini: add `GEMINI_API_KEY` as a repository secret. `GEMINI_API_URL` is optional
+  because the workflow supplies the default Gemini image endpoint.
+- Nano Banana: add `NANO_BANANA_API_KEY` as a repository secret and
+  `NANO_BANANA_API_URL` as a repository variable.
+
+After saving those values, rerun the corresponding workflow. Secrets and variables
+added locally to `.env` are not available to GitHub-hosted workflow runs.
