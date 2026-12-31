@@ -16,6 +16,8 @@ from .schemas import (
     AuthSessionResponse,
     AuthUserResponse,
     EmailPasswordRequest,
+    HairstylePreviewRequest,
+    HairstylePreviewResponse,
     MessageResponse,
     OAuthCallbackRequest,
     OutfitPreviewRequest,
@@ -136,6 +138,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except OutfitPreviewError as exc:
             raise outfit_preview_error(exc) from exc
         return OutfitPreviewResponse(
+            image_url=preview.image_url,
+            provider=preview.provider,
+        )
+
+    @app.post("/api/hairstyle-preview", response_model=HairstylePreviewResponse)
+    async def generate_hairstyle_preview(
+        body: HairstylePreviewRequest,
+        previews: OutfitPreviewService = Depends(get_outfit_preview_service),
+    ):
+        try:
+            preview = await previews.generate_hairstyle(
+                profile_photo=body.profile_photo,
+                hairstyle=body.hairstyle,
+                occasion=body.occasion,
+            )
+        except OutfitPreviewError as exc:
+            raise outfit_preview_error(exc) from exc
+        return HairstylePreviewResponse(
             image_url=preview.image_url,
             provider=preview.provider,
         )

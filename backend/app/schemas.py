@@ -112,3 +112,14 @@ class OutfitPreviewRequest(BaseModel):
 class OutfitPreviewResponse(BaseModel):
     image_url: str
     provider: str
+
+
+class HairstylePreviewRequest(BaseModel):
+    profile_photo: str | None = None
+    hairstyle: str = Field(min_length=1)
+    occasion: str = Field(default="Everyday")
+
+
+class HairstylePreviewResponse(BaseModel):
+    image_url: str
+    provider: str

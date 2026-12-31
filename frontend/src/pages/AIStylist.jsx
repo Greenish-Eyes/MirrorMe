@@ -5,6 +5,15 @@ const styleOptions = ["Casual", "Minimal", "Classic", "Edgy", "Romantic", "Sport
 const colorOptions = ["Cream", "Sand", "Denim blue", "Pink", "Olive", "Lilac", "Black", "White"];
 const occasionOptions = ["Everyday", "Work", "Weekend", "Date night", "Event", "Travel"];
 const weatherOptions = ["Warm", "Mild", "Cool", "Cold"];
+const hairLengths = ["Short", "Medium", "Long"];
+const hairstyleCatalog = [
+  { name: "Soft waves", length: "Medium", detail: "Relaxed movement with a polished finish.", occasions: ["Everyday", "Weekend", "Date night", "Travel"] },
+  { name: "Sleek low bun", length: "Long", detail: "Clean and elegant, with a refined silhouette.", occasions: ["Work", "Event", "Date night"] },
+  { name: "Textured bob", length: "Short", detail: "Easy volume that frames the face.", occasions: ["Everyday", "Work", "Weekend"] },
+  { name: "Natural curls", length: "Medium", detail: "Soft definition that keeps texture visible.", occasions: ["Everyday", "Weekend", "Travel"] },
+  { name: "Polished ponytail", length: "Long", detail: "A neat, practical finish for a busy day.", occasions: ["Work", "Event", "Travel"] },
+  { name: "Half-up twist", length: "Medium", detail: "A romantic detail without feeling overdone.", occasions: ["Date night", "Event", "Weekend"] },
+];
 
 function selectWardrobeItems(wardrobeItems, style, occasion, colors, weather, variation) {
   const pool = wardrobeItems.length ? wardrobeItems : [];
@@ -47,13 +56,18 @@ function missingPieces(items, weather) {
   return missing.slice(0, 3);
 }
 
-export default function AIStylist({ wardrobeItems, onOpenStudio, onNotify, onSaveOutfit }) {
+export default function AIStylist({ wardrobeItems, profilePhoto, onOpenStudio, onNotify, onSaveOutfit }) {
   const [styles, setStyles] = useState(["Casual"]);
   const [colors, setColors] = useState(["Cream"]);
   const [occasion, setOccasion] = useState("Everyday");
   const [weather, setWeather] = useState("Mild");
   const [variation, setVariation] = useState(0);
   const [recommendation, setRecommendation] = useState(null);
+  const [preferredHairstyles, setPreferredHairstyles] = useState([]);
+  const [preferredLength, setPreferredLength] = useState("Medium");
+  const [selectedHairstyle, setSelectedHairstyle] = useState("Soft waves");
+  const [hairstylePreviews, setHairstylePreviews] = useState([]);
+  const [generatingHairstyle, setGeneratingHairstyle] = useState(false);
 
   const colorText = colors.join(", ");
   const selectedItems = useMemo(
@@ -101,13 +115,47 @@ export default function AIStylist({ wardrobeItems, onOpenStudio, onNotify, onSav
       colors: recommendation.colors,
       scheduledDate: "",
       favorite: false,
-      hairstyle: "",
+      hairstyle: selectedHairstyle,
+      hairstylePreview: hairstylePreviews.find((preview) => preview.name === selectedHairstyle)?.url || "",
       aiGenerated: true,
       explanation: `This ${recommendation.styles.join(" / ").toLowerCase()} combination balances ${recommendation.colors.join(" and ").toLowerCase()} with the practical needs of ${recommendation.occasion.toLowerCase()} and ${recommendation.weather.toLowerCase()} weather.`,
       missingPieces: missing,
       savedAt: new Date().toISOString(),
     });
   }
+
+  async function generateHairstylePreview() {
+    setGeneratingHairstyle(true);
+    try {
+      const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+      const response = await fetch(`${apiUrl}/api/hairstyle-preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile_photo: profilePhoto || "",
+          hairstyle: selectedHairstyle,
+          occasion,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || "Hairstyle preview generation failed.");
+      setHairstylePreviews((current) => [
+        { name: selectedHairstyle, url: payload.image_url, provider: payload.provider },
+        ...current.filter((preview) => preview.name !== selectedHairstyle),
+      ].slice(0, 6));
+      onNotify(`${selectedHairstyle} preview generated.`);
+    } catch (error) {
+      onNotify(error.message || "Hairstyle preview generation failed.");
+    } finally {
+      setGeneratingHairstyle(false);
+    }
+  }
+
+  const hairstyleRecommendations = hairstyleCatalog
+    .filter((hairstyle) => !preferredLength || hairstyle.length === preferredLength)
+    .filter((hairstyle) => hairstyle.occasions.includes(occasion))
+    .filter((hairstyle) => !preferredHairstyles.length || preferredHairstyles.includes(hairstyle.name))
+    .slice(0, 4);
 
   const explanation = recommendation
     ? `The ${recommendation.styles.join(" / ").toLower()} pieces create a balanced palette while the mix of tops, bottoms, layers, and accessories keeps the ${recommendation.occasion.toLowerCase()} look practical for ${recommendation.weather.toLowerCase()} weather.`
@@ -153,5 +201,21 @@ export default function AIStylist({ wardrobeItems, onOpenStudio, onNotify, onSav
         <div className="preference-summary"><strong>Your current brief</strong><span>{colorText || "Any color"} · {occasion} · {weather}</span></div>
       </section>
     </div>
+
+    <section className="panel hairstyle-panel">
+      <SectionHeading title="Complete the look with hair" subtitle="Occasion-aware recommendations, preferred length, and visual previews." />
+      <div className="hairstyle-preference-grid">
+        <label className="preference-field">Preferred length<select value={preferredLength} onChange={(event) => setPreferredLength(event.target.value)}>{hairLengths.map((length) => <option key={length}>{length}</option>)}</select></label>
+        <fieldset><legend>Preferred hairstyles</legend><div className="choice-list">{hairstyleCatalog.map((hairstyle) => <button key={hairstyle.name} className={preferredHairstyles.includes(hairstyle.name) ? "choice-selected" : ""} onClick={() => toggleChoice(hairstyle.name, preferredHairstyles, setPreferredHairstyles)}>{hairstyle.name}</button>)}</div></fieldset>
+      </div>
+      <div className="hairstyle-recommendation-list">
+        {hairstyleRecommendations.map((hairstyle) => <button key={hairstyle.name} className={`hairstyle-option ${selectedHairstyle === hairstyle.name ? "hairstyle-selected" : ""}`} onClick={() => setSelectedHairstyle(hairstyle.name)}><span className="hairstyle-emoji">{hairstyle.length === "Short" ? "✂️" : hairstyle.length === "Long" ? "〰️" : "🪮"}</span><span><strong>{hairstyle.name}</strong><small>{hairstyle.length} · {hairstyle.detail}</small></span>{selectedHairstyle === hairstyle.name && <Icon name="check" size={16} />}</button>)}
+      </div>
+      <div className="hairstyle-preview-actions">
+        <Button variant="primary" onClick={generateHairstylePreview} disabled={generatingHairstyle}><Icon name="camera" size={15} /> {generatingHairstyle ? "Generating preview…" : `Preview ${selectedHairstyle}`}</Button>
+        <span>AI preview keeps your profile photo as the reference.</span>
+      </div>
+      {hairstylePreviews.length > 0 && <div className="hairstyle-comparison"><SectionHeading title="Compare visualizations" subtitle="Select a preview to save it with your outfit." />{hairstylePreviews.map((preview) => <button key={`${preview.name}-${preview.url}`} className={`hairstyle-preview-card ${selectedHairstyle === preview.name ? "hairstyle-preview-selected" : ""}`} onClick={() => setSelectedHairstyle(preview.name)}><img src={preview.url} alt={`${preview.name} hairstyle preview`} /><span><strong>{preview.name}</strong><small>{preview.provider}</small></span>{selectedHairstyle === preview.name && <Icon name="check" size={16} />}</button>)}</div>}
+    </section>
   </div>;
 }

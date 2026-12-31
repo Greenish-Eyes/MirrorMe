@@ -61,6 +61,7 @@ export default function Outfits({ looks, wardrobeItems, products, onRestore, onU
       <span className="section-kicker">YOUR SAVED OUTFIT</span><h2>{openLook.name}</h2>
       <div className="outfit-composition"><h3>Included garments</h3>{[...openLook.items, ...openLook.products].map((id) => itemDetails(id)).filter(Boolean).map((item) => <div className="outfit-composition-item" key={item.id}><span>{item.emoji || "👕"}</span><span><strong>{item.name}</strong><small>{item.brand} · {item.category}</small></span></div>)}</div>
       {openLook.hairstyle && <div className="outfit-hairstyle"><Icon name="stylist" size={17} /><span><strong>Hairstyle recommendation</strong><small>{openLook.hairstyle}</small></span></div>}
+      {openLook.hairstylePreview && <img className="outfit-hairstyle-preview" src={openLook.hairstylePreview} alt={`${openLook.hairstyle} hairstyle preview`} />}
       <form className="outfit-edit-form" onSubmit={saveDetails}>
         <label>Outfit name<input value={draft.name} onChange={(event) => updateDraft("name", event.target.value)} required /></label>
         <label>Occasion<select value={draft.occasion || "Everyday"} onChange={(event) => updateDraft("occasion", event.target.value)}>{["Everyday", "Work", "Evening", "Travel", "Special"].map((value) => <option key={value}>{value}</option>)}</select></label>
