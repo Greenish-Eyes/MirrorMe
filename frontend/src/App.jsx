@@ -201,9 +201,9 @@ function App() {
       case "My Profile":
         return <MyProfile profiles={profiles} activeProfile={activeProfile} onSelect={setActiveProfileId} onCreate={createProfile} onUpdate={updateProfile} onRemove={removeProfile} />;
       case "My Wardrobe":
-        return <MyWardrobe items={wardrobeItems} onAddItem={addWardrobeItem} onUpdateItem={updateWardrobeItem} onToggleFavorite={toggleWardrobeFavorite} onRemoveItem={(id) => { setWardrobeItems((current) => current.filter((item) => item.id !== id)); setSelectedOwned((current) => current.filter((itemId) => itemId !== id)); notify("Piece removed from your wardrobe."); }} onOpenShopping={() => setActivePage("Shopping")} onNotify={notify} />;
+        return <MyWardrobe items={wardrobeItems} savedLooks={savedLooks} onAddItem={addWardrobeItem} onUpdateItem={updateWardrobeItem} onToggleFavorite={toggleWardrobeFavorite} onRemoveItem={(id) => { setWardrobeItems((current) => current.filter((item) => item.id !== id)); setSelectedOwned((current) => current.filter((itemId) => itemId !== id)); notify("Piece removed from your wardrobe."); }} onOpenShopping={() => setActivePage("Shopping")} onNotify={notify} />;
       case "Shopping":
-        return <Shopping products={products} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onUpdateProfile={updateProfile} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
+        return <Shopping products={products} wardrobeItems={wardrobeItems} savedLooks={savedLooks} activeProfile={activeProfile} onImport={addProduct} onUpdateProduct={updateProduct} onUpdateProfile={updateProfile} onRemoveProduct={removeProduct} onTryOn={tryProduct} onNotify={notify} />;
       case "Outfit Studio":
         return <OutfitStudio wardrobeItems={wardrobeItems} products={products} selectedOwned={selectedOwned} selectedProducts={selectedProducts} onToggleOwned={(id) => toggleSelection(setSelectedOwned, id)} onToggleProduct={(id) => toggleSelection(setSelectedProducts, id)} onSave={saveLook} onGeneratePreview={generateOutfitPreview} previewUrl={outfitPreviewUrl} generatingPreview={generatingPreview} onNotify={notify} onOpenShopping={() => setActivePage("Shopping")} />;
       case "Outfits":
