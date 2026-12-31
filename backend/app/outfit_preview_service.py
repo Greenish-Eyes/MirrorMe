@@ -69,6 +69,47 @@ class OutfitPreviewService:
             raise OutfitPreviewError(502, "Outfit preview generation failed. " + " ".join(failures))
         raise OutfitPreviewError(503, "No outfit preview provider is configured.")
 
+    async def generate_hairstyle(
+        self,
+        *,
+        profile_photo: str | None,
+        hairstyle: str,
+        occasion: str,
+    ) -> OutfitPreview:
+        prompt = (
+            "Create a realistic portrait preview of the same person wearing a "
+            f"{hairstyle} hairstyle for a {occasion} occasion. Preserve the "
+            "person's facial features, skin tone, and identity, and show only "
+            "a clean, coordinated hairstyle change."
+        )
+        providers = [
+            ("Gemini", self._settings.gemini_api_url, self._settings.gemini_api_key),
+            ("Nano Banana", self._settings.nano_banana_api_url, self._settings.nano_banana_api_key),
+        ]
+        failures = []
+        for provider, api_url, api_key in providers:
+            if not api_url or not api_key:
+                continue
+            try:
+                payload = self._gemini_payload(prompt, profile_photo, [])
+                headers = {"Content-Type": "application/json"}
+                headers["x-goog-api-key" if provider == "Gemini" else "Authorization"] = (
+                    api_key if provider == "Gemini" else f"Bearer {api_key}"
+                )
+                response = await self._client.post(api_url, headers=headers, json=payload)
+                if response.status_code >= 400:
+                    failures.append(f"{provider}: {response.text[:300]}")
+                    continue
+                image_url = self._extract_image(response)
+                if image_url:
+                    return OutfitPreview(image_url=image_url, provider=provider)
+                failures.append(f"{provider}: no hairstyle preview returned")
+            except httpx.HTTPError as exc:
+                failures.append(f"{provider}: {exc}")
+        if failures:
+            raise OutfitPreviewError(502, "Hairstyle preview generation failed. " + " ".join(failures))
+        raise OutfitPreviewError(503, "No hairstyle preview provider is configured.")
+
     @staticmethod
     def _gemini_payload(
         prompt: str,
