@@ -151,7 +151,7 @@ function recommendSize(product, profile) {
   return candidates[0].row.size;
 }
 
-export default function Shopping({ products, activeProfile, onImport, onUpdateProduct, onUpdateProfile, onRemoveProduct, onTryOn, onNotify }) {
+export default function Shopping({ products, wardrobeItems, savedLooks, activeProfile, onImport, onUpdateProduct, onUpdateProfile, onRemoveProduct, onTryOn, onNotify }) {
   const [url, setUrl] = useState("");
   const [productName, setProductName] = useState("");
   const [showImport, setShowImport] = useState(false);
@@ -170,6 +170,25 @@ export default function Shopping({ products, activeProfile, onImport, onUpdatePr
     : [];
   const comparisons = useMemo(() => measurementComparisons({ ...selectedProduct, selectedSize }, activeProfile), [selectedProduct, selectedSize, activeProfile]);
   const recommendation = useMemo(() => recommendSize(selectedProduct, { ...activeProfile, fitPreference }), [selectedProduct, activeProfile, fitPreference]);
+  const purchaseAnalysis = useMemo(() => {
+    if (!selectedProduct) return null;
+    const sameCategory = wardrobeItems.filter((item) => item.category === selectedProduct.category);
+    const similar = sameCategory
+      .map((item) => ({
+        item,
+        similarity: (item.color && selectedProduct.color && item.color.toLowerCase() === selectedProduct.color.toLowerCase() ? 2 : 0)
+          + (item.brand && selectedProduct.brand && item.brand.toLowerCase() === selectedProduct.brand.toLowerCase() ? 1 : 0),
+      }))
+      .filter((entry) => entry.similarity > 0)
+      .sort((a, b) => b.similarity - a.similarity);
+    const possibleOutfits = sameCategory.length ? Math.max(1, sameCategory.length + 1) : 1;
+    const price = Number.parseFloat(String(selectedProduct.price || "").replace(/[^0-9.]/g, ""));
+    return {
+      possibleOutfits,
+      similar: similar.slice(0, 3).map((entry) => entry.item),
+      costPerWear: price > 0 ? price / possibleOutfits : null,
+    };
+  }, [selectedProduct, wardrobeItems, savedLooks]);
 
   useEffect(() => {
     setFitPreference(activeProfile?.fitPreference || "regular");
@@ -375,6 +394,7 @@ export default function Shopping({ products, activeProfile, onImport, onUpdatePr
           {selectedChartRow && <div className="fit-comparison"><strong>Measurement comparison</strong>{comparisons.length ? comparisons.map((item) => <span key={item.key}>{item.key}: {item.status} ({item.garment} chart vs {item.body} yours)</span>) : <span>Add chest, waist, hips, inseam, or foot length measurements to compare fit.</span>}</div>}
         </> : <p>No size chart is available for this product.</p>}</div>
         <div className="product-detail-section"><h3>Save your usual brand size</h3><div className="brand-size-save"><input value={brandSizeDraft} onChange={(event) => setBrandSizeDraft(event.target.value)} placeholder={`Your usual ${selectedProduct.brand} size`} aria-label={`Usual ${selectedProduct.brand} size`} /><Button onClick={saveBrandSize}>Save brand size</Button></div>{activeProfile?.brandSizes?.[selectedProduct.brand] && <p className="size-chart-unit">Saved for {selectedProduct.brand}: {activeProfile.brandSizes[selectedProduct.brand]}</p>}</div>
+        {purchaseAnalysis && <div className="product-detail-section sustainability-buy"><h3>Smart shopping check</h3><div className="purchase-analysis"><strong>{purchaseAnalysis.possibleOutfits} potential outfits</strong><span>Estimated with this purchase and your existing wardrobe.</span>{purchaseAnalysis.costPerWear && <span>Estimated cost per wear: ${purchaseAnalysis.costPerWear.toFixed(2)}</span>}</div>{purchaseAnalysis.similar.length ? <div className="replacement-list"><strong>Consider these wardrobe pieces first</strong>{purchaseAnalysis.similar.map((item) => <span key={item.id}>{item.name} · {item.color} · {item.category}</span>)}</div> : <p>This category is currently underrepresented in your wardrobe.</p>}</div>}
         <div className="product-detail-footer"><Button onClick={() => onTryOn(selectedProduct)}><Icon name="sparkle" size={15} /> Try with my wardrobe</Button><button className="remove-wishlist" onClick={removeSelectedProduct}><Icon name="trash" size={14} /> Remove from Wishlist</button></div>
       </section>
     </div>}
